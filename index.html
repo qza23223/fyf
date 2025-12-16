@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Strongest Battlegrounds: Web Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gotham+SSm:wght@400;700;900&family=Segoe+UI:wght@400;700&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #1a1a1a;
+            font-family: 'Gotham SSm', 'Segoe UI', sans-serif;
+            user-select: none;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Roblox Top Bar Style */
+        .topbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 36px;
+            background: rgba(30, 30, 30, 0.8);
+            display: flex;
+            align-items: center;
+            padding-left: 60px; /* Space for roblox icon placeholder */
+            box-sizing: border-box;
+            backdrop-filter: blur(5px);
+            pointer-events: auto; /* Enable clicks on topbar */
+        }
+
+        .topbar-item {
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            margin-right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .topbar-item:hover { color: #ccc; }
+
+        #btn-reset {
+            border: 1px solid rgba(255,255,255,0.3); 
+            padding: 4px 10px; 
+            border-radius: 4px; 
+            font-size: 12px; 
+            background: rgba(255, 50, 50, 0.2);
+            transition: background 0.2s;
+        }
+        #btn-reset:hover { background: rgba(255, 50, 50, 0.5); }
+
+        /* --- BARS --- */
+        #bars-container {
+            position: absolute;
+            bottom: 120px; /* Moved closer to skills like Roblox */
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            pointer-events: none;
+        }
+
+        #health-container {
+            width: 350px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #health-bar {
+            width: 100%;
+            height: 100%;
+            background: #2ecc71;
+            transition: width 0.2s ease-out;
+        }
+
+        #ult-container {
+            width: 300px;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            margin-top: 2px;
+        }
+
+        #ult-bar {
+            width: 0%;
+            height: 100%;
+            background: #e74c3c;
+            box-shadow: 0 0 8px #e74c3c;
+            transition: width 0.2s ease-out;
+        }
+
+        #bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: 700;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.8);
+            font-size: 12px;
+            z-index: 2;
+        }
+
+        /* --- COOLDOWNS --- */
+        #skills-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .skill-slot {
+            width: 70px;
+            height: 70px;
+            background: rgba(30, 30, 30, 0.9);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            padding-top: 10px;
+            box-sizing: border-box;
+            transition: transform 0.1s, border-color 0.3s;
+            overflow: hidden;
+        }
+        
+        .skill-slot.ult-active {
+            border-color: #ff3333;
+            box-shadow: 0 0 15px #ff0000aa;
+        }
+
+        .skill-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(0, 0, 0, 0.7);
+            transition: height 0.1s linear;
+            z-index: 1;
+        }
+
+        .key-hint {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 10px;
+            color: #ccc;
+            font-weight: 700;
+            z-index: 2;
+        }
+        
+        .skill-name {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 9px;
+            color: white;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px black;
+            background: rgba(0,0,0,0.6);
+            padding: 4px 0;
+            z-index: 2;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- DASH ICON --- */
+        #dash-indicator {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            background: rgba(30, 30, 30, 0.9);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            border: 2px solid white;
+            pointer-events: none;
+        }
+        #dash-cd-overlay {
+            position: absolute;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            border-radius: 50%;
+            clip-path: circle(50%);
+            display: none;
+        }
+
+        /* --- MENUS --- */
+        .menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 100;
+            pointer-events: auto;
+        }
+
+        .menu-box {
+            background: #232527;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 400px;
+            text-align: center;
+            border-top: 4px solid rgba(255,255,255,0.1);
+        }
+
+        .menu-title { 
+            font-size: 28px; 
+            margin-bottom: 20px; 
+            color: white; 
+            font-weight: 800; 
+            letter-spacing: 1px;
+        }
+        
+        .menu-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: #393b3d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+            transition: 0.1s;
+            font-family: inherit;
+        }
+        .menu-btn:hover { background: #4b4d4f; transform: translateY(-1px); }
+        .menu-btn.disabled { opacity: 0.5; cursor: not-allowed; }
+        .menu-btn.plus-btn { background: linear-gradient(45deg, #f1c40f, #e67e22); color: black; text-shadow: none; }
+        .menu-btn.plus-btn:hover { filter: brightness(1.1); }
+
+        /* SHOP STYLES */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .shop-section-title {
+            grid-column: span 2;
+            text-align: left;
+            color: #888;
+            font-size: 12px;
+            margin-top: 10px;
+            border-bottom: 1px solid #444;
+        }
+        .shop-item {
+            background: #333;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            border: 2px solid transparent;
+        }
+        .shop-item.owned { border-color: #2ecc71; opacity: 0.7; }
+        .shop-item.equipped { border-color: #f1c40f; opacity: 1; box-shadow: 0 0 10px #f1c40f44; }
+        .shop-item:hover { background: #444; }
+        .item-name { font-weight: bold; font-size: 14px; }
+        .item-cost { font-size: 12px; color: #aaa; }
+
+        .settings-panel {
+            display: none;
+            text-align: left;
+        }
+        
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #555;
+            transition: .2s;
+            border-radius: 22px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .2s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #2ecc71; }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Dummy Menu */
+        #dummy-menu {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #232527;
+            padding: 15px;
+            border-radius: 10px;
+            pointer-events: auto;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            color: white;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .dummy-btn {
+            padding: 10px;
+            background: #393b3d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+        }
+        .dummy-btn:hover { background: #4b4d4f; }
+
+        /* Character Switch Menu */
+        #char-menu {
+            display: grid; 
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+        .char-card {
+            background: #333;
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .char-card:hover { border-color: #fff; background: #444; }
+        .char-card.selected { border-color: #f1c40f; background: #443300; }
+        .char-name { font-weight: 900; font-size: 14px; margin-bottom: 5px; text-transform: uppercase; }
+        .char-desc { font-size: 10px; color: #aaa; }
+        .char-card.locked { opacity: 0.5; cursor: not-allowed; border-color: #555; background: #111; }
+
+        /* Damage Numbers */
+        .damage-number {
+            position: absolute;
+            color: #ff3333;
+            font-weight: 900;
+            font-size: 28px;
+            text-shadow: 2px 2px 0px black;
+            animation: floatUp 0.8s ease-out forwards;
+            font-family: 'Gotham SSm', sans-serif;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+        }
+        
+        /* Floating Text for Ultimate */
+        .ult-ready-text {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff3333;
+            font-size: 42px;
+            font-weight: 900;
+            text-shadow: 0 0 20px #ff0000;
+            animation: pulse 1s infinite;
+            display: none;
+            text-transform: uppercase;
+            font-style: italic;
+            pointer-events: none;
+        }
+        @keyframes pulse { 0% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.1); } 100% { transform: translate(-50%, -50%) scale(1); } }
+
+        /* Plus Slider */
+        input[type=range] { width: 100%; }
+        
+        #code-input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: none;
+            background: #444;
+            color: white;
+            font-family: inherit;
+        }
+
+        /* Floating Bar (Pawn Meter) */
+        .floating-bar {
+            position: absolute;
+            width: 80px;
+            height: 12px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 2px;
+            display: none;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            overflow: hidden;
+            z-index: 10;
+        }
+        .floating-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+    </style>
+    <!-- Import Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="ui-container">
+        <div class="topbar">
+            <div class="topbar-item" id="kill-counter">KILLS: 0</div>
+            <div class="topbar-item" id="btn-reset">R</div>
+            <div class="topbar-item" style="margin-left: auto;" id="btn-char-menu">CHARACTERS</div>
+            <div class="topbar-item" style="margin-left: 20px; margin-right: 60px;">MENU [M]</div>
+        </div>
+
+        <div id="bars-container">
+            <div id="health-container">
+                <div id="health-bar"></div>
+                <div id="bar-text">100%</div>
+            </div>
+            <div id="ult-container">
+                <div id="ult-bar"></div>
+            </div>
+        </div>
+        
+        <div class="ult-ready-text" id="ult-ready-msg">AWAKENING READY [G]</div>
+
+        <div id="skills-container">
+            <div class="skill-slot" id="slot-1">
+                <span class="key-hint">1</span>
+                <div class="skill-overlay" id="cd-1"></div>
+                <img src="https://img.icons8.com/ios-filled/50/ffffff/punch.png" style="width: 24px; opacity:0.9; margin-bottom: auto;">
+                <div class="skill-name" id="name-1">Dash Punch</div>
+            </div>
+            <div class="skill-slot" id="slot-2">
+                <span class="key-hint">2</span>
+                <div class="skill-overlay" id="cd-2"></div>
+                <img src="https://img.icons8.com/ios-filled/50/ffffff/arrow-up.png" style="width: 24px; opacity:0.9; margin-bottom: auto;">
+                <div class="skill-name" id="name-2">Uppercut</div>
+            </div>
+            <div class="skill-slot" id="slot-3">
+                <span class="key-hint">3</span>
+                <div class="skill-overlay" id="cd-3"></div>
+                <img src="https://img.icons8.com/ios-filled/50/ffffff/speed.png" style="width: 24px; opacity:0.9; margin-bottom: auto;">
+                <div class="skill-name" id="name-3">Consecutive</div>
+            </div>
+            <div class="skill-slot" id="slot-4">
+                <span class="key-hint">4</span>
+                <div class="skill-overlay" id="cd-4"></div>
+                <img src="https://img.icons8.com/ios-filled/50/ffffff/explosion.png" style="width: 24px; opacity:0.9; margin-bottom: auto;">
+                <div class="skill-name" id="name-4">LOCKED</div>
+            </div>
+        </div>
+
+        <div id="dash-indicator">
+            Q
+            <div id="dash-cd-overlay"></div>
+        </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="main-menu" class="menu-overlay" style="display: flex;">
+        <div class="menu-box" id="menu-main">
+            <div class="menu-title">Strongest Battlegrounds</div>
+            <button class="menu-btn" id="btn-play">PLAY</button>
+            <button class="menu-btn" id="btn-shop">ACCESSORY SHOP</button>
+            <button class="menu-btn" id="btn-codes">CODES</button>
+            <button class="menu-btn" id="btn-settings">SETTINGS</button>
+            <button class="menu-btn plus-btn disabled" id="btn-plus">PLUS (Locked: 0/30)</button>
+        </div>
+        
+        <div class="menu-box settings-panel" id="menu-settings">
+            <div class="menu-title">SETTINGS</div>
+            
+            <div class="setting-row">
+                <span>Shift Lock Switch</span>
+                <label class="switch">
+                    <input type="checkbox" id="shift-lock-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="setting-row">
+                <span>Character Cosmetics</span>
+                <label class="switch">
+                    <input type="checkbox" id="cosmetics-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div style="font-size: 14px; color: #ccc; margin-top: 20px; text-align: left;">
+                <p><b>CONTROLS</b></p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+                    <span>WASD: Move</span>
+                    <span>Space: Jump</span>
+                    <span>Q: Blitz Dash</span>
+                    <span>1-4: Skills</span>
+                    <span>L-Click: Attack</span>
+                    <span>F: Block</span>
+                    <span>G: Ultimate</span>
+                    <span>Shift: Run/Lock</span>
+                    <span>P: Spawn Dummy</span>
+                    <span>N: Dummy Menu</span>
+                    <span>R: Respawn</span>
+                </div>
+            </div>
+
+            <button class="menu-btn" id="btn-back">BACK</button>
+        </div>
+
+        <div class="menu-box settings-panel" id="menu-codes">
+            <div class="menu-title">REDEEM CODES</div>
+            <input type="text" id="code-input" placeholder="Enter Code Here">
+            <button class="menu-btn" id="btn-redeem">REDEEM</button>
+            <div id="code-message" style="margin-top:10px; color:#aaa; font-size:12px;"></div>
+            <button class="menu-btn" id="btn-codes-back">BACK</button>
+        </div>
+
+        <div class="menu-box settings-panel" id="menu-shop">
+            <div class="menu-title">KILL SHOP</div>
+            <div class="shop-grid" id="shop-items-container">
+                <!-- Populated by JS -->
+            </div>
+            <button class="menu-btn" id="btn-shop-back">BACK</button>
+        </div>
+
+        <div class="menu-box settings-panel" id="menu-plus">
+            <div class="menu-title" style="color:#ffaa00;">PLUS MENU</div>
+            <div class="setting-row">
+                <span>Infinite Health</span>
+                <label class="switch"><input type="checkbox" id="inf-hp-toggle"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <span>Infinite Ultimate</span>
+                <label class="switch"><input type="checkbox" id="inf-ult-toggle"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <span>No Cooldowns</span>
+                <label class="switch"><input type="checkbox" id="inf-cd-toggle"><span class="slider"></span></label>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <span>Player Size</span>
+                <input type="range" min="0.5" max="3.0" step="0.1" value="1.0" id="size-slider">
+            </div>
+            <button class="menu-btn" id="btn-plus-back">BACK</button>
+        </div>
+
+        <!-- CHARACTER SELECT -->
+        <div class="menu-box settings-panel" id="menu-chars">
+            <div class="menu-title">SELECT FIGHTER</div>
+            <div id="char-menu">
+                <div class="char-card selected" onclick="selectCharacter('Saitama')">
+                    <div class="char-name">BALD HERO</div>
+                    <div class="char-desc">Power & Impact</div>
+                </div>
+                <div class="char-card" onclick="selectCharacter('Garou')">
+                    <div class="char-name">HERO HUNTER</div>
+                    <div class="char-desc">Flow & Speed</div>
+                </div>
+                <div class="char-card" onclick="selectCharacter('Genos')">
+                    <div class="char-name">DESTRUCTIVE CYBORG</div>
+                    <div class="char-desc">Fire & Blast</div>
+                </div>
+                <div class="char-card locked" id="card-chess" onclick="selectCharacter('Chess')">
+                    <div class="char-name">CHESS MAN</div>
+                    <div class="char-desc">Strategy & Logic</div>
+                </div>
+            </div>
+            <button class="menu-btn" id="btn-char-back" style="margin-top:20px;">BACK</button>
+        </div>
+    </div>
+
+    <!-- DUMMY MENU -->
+    <div id="dummy-menu">
+        <h4 style="margin:0 0 10px 0; color:#aaa; font-size: 12px;">DUMMY TOOL</h4>
+        <button class="dummy-btn" onclick="spawnDummy('stand')">Idle Dummy</button>
+        <button class="dummy-btn" onclick="spawnDummy('block')">Blocking Dummy</button>
+        <button class="dummy-btn" onclick="spawnDummy('attack')">Attacking Dummy</button>
+        <button class="dummy-btn" onclick="spawnDummy('ai')">Hostile AI</button>
+        <button class="dummy-btn" onclick="spawnDummy('inf_health')">Infinite Health AI</button>
+        <button class="dummy-btn" onclick="clearDummies()" style="background:#c0392b;">Clear All</button>
+    </div>
+
+<script>
+/**
+ * THE STRONGEST BATTLEGROUNDS: WEB EDITION v8.2 (Fixed Pawn)
+ */
+
+// --- GLOBAL VARIABLES ---
+let camera, scene, renderer;
+let clock, deltaTime;
+let player, enemies = [];
+let particles = [];
+let collidables = [];
+let isGameRunning = false;
+let isMenuOpen = true;
+let isDummyMenuOpen = false;
+let killCount = 0;
+let selectedCharType = 'Saitama'; 
+let chessUnlocked = false;
+
+// Shop Data
+const shopItems = [
+    { id: 'cape', name: 'Bald Hero Cape', cost: 5, type: 'cape', category: 'Accessory' },
+    { id: 'belt', name: 'Hero Belt', cost: 10, type: 'belt', category: 'Accessory' },
+    { id: 'cyborg', name: 'Cyborg Arms', cost: 15, type: 'arms', category: 'Accessory' },
+    { id: 'tophat', name: 'Fancy Tophat', cost: 20, type: 'hat', category: 'Hat' },
+    { id: 'fedora', name: 'Dark Fedora', cost: 25, type: 'hat', category: 'Hat' },
+    { id: 'aura_ssj', name: 'Golden Aura', cost: 40, type: 'aura', category: 'Aura' },
+    { id: 'aura_dark', name: 'Darkness Aura', cost: 50, type: 'aura', category: 'Aura' }
+];
+let ownedItems = [];
+let equippedItems = { cape: false, belt: false, arms: false, hat: false, aura: false };
+
+// Settings
+const settings = {
+    shiftLock: false,
+    showCosmetics: true
+};
+
+// Input State
+const input = {
+    forward: false, backward: false, left: false, right: false,
+    jump: false, dash: false, block: false, attack: false,
+    skill1: false, skill2: false, skill3: false, skill4: false,
+    ult: false, shift: false, q_move: false,
+    mouseX: 0, mouseY: 0
+};
+
+// --- CONFIGURATION ---
+const GRAVITY = 30;
+const PLAYER_SPEED = 15;
+const JUMP_FORCE = 25;
+const COLORS = {
+    skin: 0xffd700, shirt: 0x0066ff, pants: 0x00cc00, // Saitama
+    garouSkin: 0xffdcb1, garouShirt: 0x111111, garouPants: 0x222222, // Garou
+    genosSkin: 0xffdcb1, genosShirt: 0x222222, genosPants: 0x111111, // Genos
+    chessSkin: 0xffffff, chessShirt: 0x111111, chessPants: 0xffffff, // Chess Man
+    enemySkin: 0xcc0000, enemyShirt: 0x333333, enemyPants: 0x111111,
+    ultMode: 0xff3333
+};
+
+// --- INIT ---
+function init() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87CEEB);
+    scene.fog = new THREE.Fog(0x87CEEB, 40, 200);
+
+    camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 5, 10);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
+    document.body.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.7);
+    dirLight.position.set(50, 100, 50);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    scene.add(dirLight);
+
+    createCityMap();
+
+    clock = new THREE.Clock();
+    
+    player = new Character(true, 'Saitama');
+    scene.add(player.mesh);
+
+    spawnDummy('stand');
+
+    window.addEventListener('resize', onWindowResize);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('mousemove', onMouseMove);
+    
+    setupMenu();
+}
+
+function createCityMap() {
+    const parkGeo = new THREE.PlaneGeometry(120, 120);
+    const parkMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8 }); 
+    const park = new THREE.Mesh(parkGeo, parkMat);
+    park.rotation.x = -Math.PI / 2;
+    park.receiveShadow = true;
+    scene.add(park);
+
+    const gridHelper = new THREE.GridHelper(120, 20, 0x555555, 0x666666);
+    gridHelper.position.y = 0.05;
+    scene.add(gridHelper);
+
+    const roadGeo = new THREE.PlaneGeometry(400, 400);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.y = -0.1;
+    road.receiveShadow = true;
+    scene.add(road);
+
+    for(let i=0; i<50; i++) {
+        const w = 15 + Math.random() * 20;
+        const h = 30 + Math.random() * 80;
+        const d = 15 + Math.random() * 20;
+        
+        let x = (Math.random() - 0.5) * 300;
+        let z = (Math.random() - 0.5) * 300;
+        if (Math.abs(x) < 70 && Math.abs(z) < 70) {
+            if(x > 0) x += 70; else x -= 70;
+        }
+
+        createBuilding(x, h/2, z, w, h, d);
+    }
+
+    for(let i=0; i<12; i++) {
+        const x = (Math.random() - 0.5) * 100;
+        const z = (Math.random() - 0.5) * 100;
+        if(Math.abs(x) > 20 || Math.abs(z) > 20) 
+            createTree(x, z);
+    }
+    
+    for(let i=0; i<8; i++) createCrate((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 80);
+}
+
+function createBuilding(x, y, z, w, h, d) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x555555 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    collidables.push({ mesh: mesh, box: new THREE.Box3().setFromObject(mesh), isDynamic: false });
+}
+
+function createTree(x, z) {
+    const trunkGeo = new THREE.CylinderGeometry(1.5, 2, 8, 8);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037 });
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.set(x, 4, z);
+    trunk.castShadow = true;
+    scene.add(trunk);
+    collidables.push({ mesh: trunk, box: new THREE.Box3().setFromObject(trunk), isDynamic: false });
+    
+    const leavesGeo = new THREE.DodecahedronGeometry(6);
+    const leavesMat = new THREE.MeshStandardMaterial({ color: 0x27ae60 });
+    const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+    leaves.position.set(0, 7, 0);
+    trunk.add(leaves);
+}
+
+function createCrate(x, z) {
+    const geo = new THREE.BoxGeometry(3, 3, 3);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xcd853f });
+    const crate = new THREE.Mesh(geo, mat);
+    crate.position.set(x, 1.5, z);
+    crate.castShadow = true;
+    crate.receiveShadow = true;
+    scene.add(crate);
+    collidables.push({ mesh: crate, box: new THREE.Box3().setFromObject(crate), velocity: new THREE.Vector3(0,0,0), isDynamic: true });
+}
+
+function setupMenu() {
+    const menuMain = document.getElementById('menu-main');
+    const menuSettings = document.getElementById('menu-settings');
+    const menuPlus = document.getElementById('menu-plus');
+    const menuShop = document.getElementById('menu-shop');
+    const menuCodes = document.getElementById('menu-codes');
+    const menuChars = document.getElementById('menu-chars');
+    
+    document.getElementById('btn-play').onclick = () => { toggleMenu(false); };
+    
+    document.getElementById('btn-settings').onclick = () => { menuMain.style.display = 'none'; menuSettings.style.display = 'block'; };
+    document.getElementById('btn-back').onclick = () => { menuSettings.style.display = 'none'; menuMain.style.display = 'block'; };
+    
+    document.getElementById('btn-shop').onclick = () => { 
+        updateShopUI();
+        menuMain.style.display = 'none'; menuShop.style.display = 'block'; 
+    };
+    document.getElementById('btn-shop-back').onclick = () => { menuShop.style.display = 'none'; menuMain.style.display = 'block'; };
+
+    // Codes
+    document.getElementById('btn-codes').onclick = () => { menuMain.style.display = 'none'; menuCodes.style.display = 'block'; };
+    document.getElementById('btn-codes-back').onclick = () => { menuCodes.style.display = 'none'; menuMain.style.display = 'block'; };
+    document.getElementById('btn-redeem').onclick = redeemCode;
+
+    const plusBtn = document.getElementById('btn-plus');
+    plusBtn.onclick = () => { 
+        if(!plusBtn.classList.contains('disabled')) {
+            menuMain.style.display = 'none'; menuPlus.style.display = 'block'; 
+        }
+    };
+    document.getElementById('btn-plus-back').onclick = () => { menuPlus.style.display = 'none'; menuMain.style.display = 'block'; };
+
+    // Char Menu
+    document.getElementById('btn-char-menu').onclick = () => {
+        toggleMenu(true);
+        menuMain.style.display = 'none';
+        menuChars.style.display = 'grid'; 
+    };
+    document.getElementById('btn-char-back').onclick = () => { menuChars.style.display = 'none'; menuMain.style.display = 'block'; };
+
+    document.getElementById('shift-lock-toggle').addEventListener('change', (e) => { settings.shiftLock = e.target.checked; });
+    document.getElementById('cosmetics-toggle').addEventListener('change', (e) => { 
+        settings.showCosmetics = e.target.checked; 
+        if(player) player.updateCosmeticsVisibility();
+    });
+    
+    document.getElementById('inf-hp-toggle').addEventListener('change', (e) => { if(player) player.infHealth = e.target.checked; });
+    document.getElementById('inf-ult-toggle').addEventListener('change', (e) => { if(player) player.infUlt = e.target.checked; });
+    document.getElementById('inf-cd-toggle').addEventListener('change', (e) => { if(player) player.infCooldown = e.target.checked; });
+    document.getElementById('size-slider').addEventListener('input', (e) => { if(player) player.setSize(parseFloat(e.target.value)); });
+    
+    document.getElementById('btn-reset').onclick = () => { respawnPlayer(); };
+}
+
+function redeemCode() {
+    const code = document.getElementById('code-input').value.trim();
+    const msg = document.getElementById('code-message');
+    
+    if (code === "Mrbeastgimmesumkillsyeah") {
+        killCount += 50;
+        document.getElementById('kill-counter').innerText = `KILLS: ${killCount}`;
+        msg.innerText = "Code Redeemed: +50 Kills!";
+        msg.style.color = "lime";
+        checkPlusUnlock();
+    } else if (code === "the goatofchess") {
+        // Unlock Dev Mode
+        killCount = 999999;
+        document.getElementById('kill-counter').innerText = `KILLS: ${killCount}`;
+        chessUnlocked = true;
+        document.getElementById('card-chess').classList.remove('locked');
+        msg.innerText = "DEV MODE: Chess Man Unlocked & Inf Kills!";
+        msg.style.color = "gold";
+        checkPlusUnlock();
+    } else {
+        msg.innerText = "Invalid Code";
+        msg.style.color = "red";
+    }
+}
+
+window.selectCharacter = function(type) {
+    if(type === 'Chess' && !chessUnlocked) return;
+    
+    selectedCharType = type;
+    const cards = document.querySelectorAll('.char-card');
+    cards.forEach(c => c.classList.remove('selected'));
+    
+    if(type === 'Saitama') cards[0].classList.add('selected');
+    else if(type === 'Garou') cards[1].classList.add('selected');
+    else if(type === 'Genos') cards[2].classList.add('selected');
+    else if(type === 'Chess') cards[3].classList.add('selected');
+    
+    respawnPlayer();
+}
+
+function updateShopUI() {
+    const container = document.getElementById('shop-items-container');
+    container.innerHTML = '';
+    const categories = ['Accessory', 'Hat', 'Aura'];
+    categories.forEach(cat => {
+        const header = document.createElement('div');
+        header.className = 'shop-section-title';
+        header.innerText = cat.toUpperCase();
+        container.appendChild(header);
+        shopItems.filter(i => i.category === cat).forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'shop-item';
+            let status = 'LOCKED';
+            if (ownedItems.includes(item.id)) status = 'OWNED';
+            if (equippedItems[item.type] === item.id) { div.classList.add('equipped'); status = 'EQUIPPED'; }
+            else if (ownedItems.includes(item.id)) div.classList.add('owned');
+            div.innerHTML = `<div class="item-name">${item.name}</div><div class="item-cost">${status === 'LOCKED' ? item.cost + ' KILLS' : status}</div>`;
+            div.onclick = () => {
+                if (ownedItems.includes(item.id)) {
+                    if (equippedItems[item.type] === item.id) {
+                        equippedItems[item.type] = false;
+                        player.removeAccessory(item.type);
+                    } else {
+                        equippedItems[item.type] = item.id;
+                        player.addAccessory(item.id);
+                    }
+                    updateShopUI();
+                } else if (killCount >= item.cost) {
+                    ownedItems.push(item.id);
+                    updateShopUI();
+                }
+            };
+            container.appendChild(div);
+        });
+    });
+}
+
+function checkPlusUnlock() {
+    const btn = document.getElementById('btn-plus');
+    if (killCount >= 30) {
+        btn.classList.remove('disabled');
+        btn.innerText = "PLUS (UNLOCKED)";
+    } else {
+        btn.innerText = `PLUS (Locked: ${killCount}/30)`;
+    }
+}
+
+function toggleMenu(show) {
+    isMenuOpen = show;
+    const menu = document.getElementById('main-menu');
+    if (show) {
+        menu.style.display = 'flex';
+        document.exitPointerLock();
+        isGameRunning = false;
+        document.getElementById('dummy-menu').style.display = 'none';
+        isDummyMenuOpen = false;
+        checkPlusUnlock();
+    } else {
+        menu.style.display = 'none';
+        document.body.requestPointerLock();
+        isGameRunning = true;
+        animate();
+    }
+}
+
+function toggleDummyMenu() {
+    isDummyMenuOpen = !isDummyMenuOpen;
+    const dm = document.getElementById('dummy-menu');
+    dm.style.display = isDummyMenuOpen ? 'flex' : 'none';
+    if(isDummyMenuOpen) document.exitPointerLock();
+    else document.body.requestPointerLock();
+}
+
+function respawnPlayer() {
+    if(player) player.cleanup();
+    player = new Character(true, selectedCharType);
+    scene.add(player.mesh);
+    Object.keys(equippedItems).forEach(key => {
+        if(equippedItems[key]) player.addAccessory(equippedItems[key]);
+    });
+    player.updateCosmeticsVisibility();
+    updateUI();
+}
+
+window.spawnDummy = function(type) {
+    const dummy = new Character(false, 'Saitama');
+    dummy.dummyType = type;
+    const fwd = getForwardVector(player).multiplyScalar(10);
+    dummy.mesh.position.copy(player.mesh.position).add(fwd);
+    dummy.mesh.position.y = 0;
+    
+    if(type === 'block') { dummy.state = 'BLOCK'; dummy.setBlockPose(); }
+    else if(type === 'inf_health') { 
+        dummy.infHealth = true; 
+        dummy.mesh.scale.setScalar(1.2); 
+    }
+
+    enemies.push(dummy);
+    scene.add(dummy.mesh);
+    createExplosion(dummy.mesh.position, 'spawn');
+    toggleDummyMenu();
+};
+
+window.clearDummies = function() {
+    enemies.forEach(e => e.cleanup());
+    enemies = [];
+    toggleDummyMenu();
+}
+
+function createChessPiece(type, color) {
+    const group = new THREE.Group();
+    // Using MeshStandardMaterial ensures lighting affects it (no "invisible" flat look)
+    const mat = new THREE.MeshStandardMaterial({ color: color });
+    
+    if (type === 'pawn') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.2, 8), mat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.6, 8), mat);
+        body.position.y = 0.4;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), mat);
+        head.position.y = 0.8;
+        group.add(base, body, head);
+    } else if (type === 'rook') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 8), mat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.8, 8), mat);
+        body.position.y = 0.5;
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.2, 8), mat);
+        top.position.y = 1.0;
+        group.add(base, body, top);
+    } else if (type === 'knight') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 8), mat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.6, 8), mat);
+        body.position.y = 0.4;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.6), mat);
+        head.position.y = 0.9;
+        head.rotation.x = -0.5;
+        group.add(base, body, head);
+    } else if (type === 'bishop') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 8), mat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.4, 1.0, 8), mat);
+        body.position.y = 0.6;
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 8), mat);
+        head.position.y = 1.2;
+        group.add(base, body, head);
+    } else if (type === 'queen') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.2, 8), mat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.5, 1.2, 8), mat);
+        body.position.y = 0.7;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), mat);
+        head.position.y = 1.4;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.2, 0.2, 8, 1, true), mat);
+        crown.position.y = 1.6;
+        group.add(base, body, head, crown);
+    } else if (type === 'king') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.2, 8), mat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 1.2, 8), mat);
+        body.position.y = 0.7;
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.1), mat);
+        crossH.position.y = 1.5;
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.1), mat);
+        crossV.position.y = 1.5;
+        group.add(base, body, crossH, crossV);
+    }
+    return group;
+}
+
+// --- CHARACTER CLASS ---
+class Character {
+    constructor(isPlayer, type = 'Saitama') {
+        this.isPlayer = isPlayer;
+        this.charType = type;
+        this.health = 100;
+        this.maxHealth = 100;
+        this.infHealth = false;
+        this.infUlt = false;
+        this.infCooldown = false;
+        
+        // PAWN TRANSFORMATION LOGIC
+        this.pawnBuildup = 0;
+        this.isPawn = false;
+        this.pawnSteps = 0;
+        this.pawnMoveCooldown = 0;
+        this.pawnMeterDiv = document.createElement('div');
+        this.pawnMeterDiv.className = 'floating-bar';
+        this.pawnMeterDiv.innerHTML = '<div class="floating-bar-fill"></div>';
+        document.body.appendChild(this.pawnMeterDiv);
+
+        this.ultCharge = 0;
+        this.isUltActive = false;
+        this.speed = PLAYER_SPEED;
+        this.velocity = new THREE.Vector3();
+        this.isGrounded = false;
+        this.dummyType = 'stand';
+        
+        this.state = 'IDLE'; 
+        this.animTime = 0;
+        this.stunTime = 0;
+        
+        this.comboCount = 0;
+        this.lastAttackTime = 0;
+        this.cooldowns = [0, 0, 0, 0];
+        this.dashCooldown = 0; 
+        this.downslamCooldown = 0;
+        this.maxCooldowns = [5, 8, 12, 30]; 
+
+        this.mesh = new THREE.Group();
+        
+        let c;
+        if(this.charType === 'Garou') c = { skin: COLORS.garouSkin, shirt: COLORS.garouShirt, pants: COLORS.garouPants };
+        else if (this.charType === 'Genos') c = { skin: COLORS.genosSkin, shirt: COLORS.genosShirt, pants: COLORS.genosPants };
+        else if (this.charType === 'Chess') c = { skin: COLORS.chessSkin, shirt: COLORS.chessShirt, pants: COLORS.chessPants };
+        else c = { skin: COLORS.skin, shirt: COLORS.shirt, pants: COLORS.pants };
+            
+        if(!isPlayer) { c.skin = COLORS.enemySkin; c.shirt = COLORS.enemyShirt; c.pants = COLORS.enemyPants; }
+
+        this.materials = {
+            shirt: new THREE.MeshStandardMaterial({ color: c.shirt }),
+            skin: new THREE.MeshStandardMaterial({ color: c.skin }),
+            pants: new THREE.MeshStandardMaterial({ color: c.pants })
+        };
+
+        this.torso = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1), this.materials.shirt);
+        this.torso.position.y = 3;
+        this.torso.castShadow = true;
+        this.mesh.add(this.torso);
+
+        this.head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), this.materials.skin);
+        this.head.position.y = 1.6;
+        this.torso.add(this.head);
+        
+        // Character Specific Cosmetics (Stored for toggling)
+        this.cosmetics = new THREE.Group();
+        this.torso.add(this.cosmetics);
+        
+        if(this.charType === 'Garou') {
+            const hair = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.4), new THREE.MeshStandardMaterial({ color: 0xaaaaaa }));
+            hair.position.y = 2.4; 
+            this.cosmetics.add(hair);
+        } else if (this.charType === 'Genos') {
+            const hair = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 1.4), new THREE.MeshStandardMaterial({ color: 0xffff00 }));
+            hair.position.y = 2.4;
+            this.cosmetics.add(hair);
+            const core = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: 0x00ffff }));
+            core.position.set(0, 0, 0.51);
+            this.cosmetics.add(core);
+        } else if (this.charType === 'Chess') {
+            // Chess Head (King Piece)
+            const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.5, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+            crown.position.y = 2.4;
+            this.cosmetics.add(crown);
+            const cross = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+            cross.position.y = 2.8;
+            this.cosmetics.add(cross);
+        }
+
+        this.leftArmGroup = new THREE.Group();
+        this.leftArmGroup.position.set(-1.5, 0.5, 0);
+        this.torso.add(this.leftArmGroup);
+        this.leftArm = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), this.materials.shirt);
+        this.leftArm.position.y = -1;
+        this.leftArmGroup.add(this.leftArm);
+
+        this.rightArmGroup = new THREE.Group();
+        this.rightArmGroup.position.set(1.5, 0.5, 0);
+        this.torso.add(this.rightArmGroup);
+        this.rightArm = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), this.materials.shirt);
+        this.rightArm.position.y = -1;
+        this.rightArmGroup.add(this.rightArm);
+
+        // Genos Arms
+        if(this.charType === 'Genos') {
+            this.leftArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+            this.rightArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+        }
+
+        this.leftLegGroup = new THREE.Group();
+        this.leftLegGroup.position.set(-0.5, -1, 0);
+        this.torso.add(this.leftLegGroup);
+        this.leftLeg = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), this.materials.pants);
+        this.leftLeg.position.y = -1;
+        this.leftLegGroup.add(this.leftLeg);
+
+        this.rightLegGroup = new THREE.Group();
+        this.rightLegGroup.position.set(0.5, -1, 0);
+        this.torso.add(this.rightLegGroup);
+        this.rightLeg = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), this.materials.pants);
+        this.rightLeg.position.y = -1;
+        this.rightLegGroup.add(this.rightLeg);
+        
+        this.accessories = new THREE.Group();
+        this.torso.add(this.accessories);
+        
+        this.accessoryMeshes = {};
+        
+        if(this.isPlayer) {
+            this.updateMoveNames();
+            this.updateCosmeticsVisibility();
+        }
+    }
+    
+    cleanup() {
+        if(this.pawnMeterDiv) this.pawnMeterDiv.remove();
+        scene.remove(this.mesh);
+    }
+    
+    transformToPawn() {
+        if(this.isPawn) return;
+        this.isPawn = true;
+        this.pawnBuildup = 0; 
+        this.pawnSteps = 6;
+        
+        // Hide normal body explicitly (torso contains all limbs/accessories)
+        this.torso.visible = false; 
+
+        // Add Pawn mesh
+        const pawnColor = this.isPlayer ? 0xffffff : 0xff0000;
+        if(this.pawnMesh) this.mesh.remove(this.pawnMesh);
+        
+        this.pawnMesh = createChessPiece('pawn', pawnColor);
+        this.pawnMesh.scale.set(3,3,3);
+        this.pawnMesh.position.y = 1.5;
+        this.mesh.add(this.pawnMesh);
+        
+        createExplosion(this.mesh.position, 'windup');
+    }
+    
+    revertFromPawn() {
+        if(!this.isPawn) return;
+        this.isPawn = false;
+        
+        if(this.pawnMesh) {
+            this.mesh.remove(this.pawnMesh);
+            this.pawnMesh = null;
+        }
+        // Restore visibility
+        this.torso.visible = true;
+        if(this.isPlayer) this.updateCosmeticsVisibility(); 
+
+        createExplosion(this.mesh.position, 'windup');
+    }
+    
+    addPawnBuildup(amount) {
+        if(this.isPawn) return;
+        this.pawnBuildup += amount;
+        if(this.pawnBuildup >= 100) this.transformToPawn();
+    }
+
+    updateCosmeticsVisibility() {
+        if(!this.isPlayer) return;
+        const visible = settings.showCosmetics;
+        this.cosmetics.visible = visible;
+        
+        if (this.charType === 'Genos') {
+            if (visible) {
+                 this.leftArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+                 this.rightArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+            } else {
+                this.leftArm.material = this.materials.shirt;
+                this.rightArm.material = this.materials.shirt;
+            }
+        }
+    }
+    
+    updateMoveNames() {
+        const names = {
+            'Garou': ["Stream", "Whirlwind", "Hunter's Grasp", "Counter"],
+            'Genos': ["Machine Gun", "Ignition Burst", "Blitz Shot", "Jet Dive"],
+            'Saitama': ["Dash Punch", "Uppercut", "Consecutive", "LOCKED"],
+            'Chess': ["Pawn Strike", "Knight Vault", "Rook Charge", "Checkmate"]
+        };
+        const n = names[this.charType] || names['Saitama'];
+        for(let i=0; i<4; i++) document.getElementById(`name-${i+1}`).innerText = n[i];
+    }
+    
+    setSize(s) { this.mesh.scale.setScalar(s); }
+
+    addAccessory(id) {
+        const type = shopItems.find(i => i.id === id)?.type;
+        if(type) this.removeAccessory(type);
+
+        if(id === 'cape') {
+            const cape = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.5, 0.1), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+            cape.position.set(0, 0, -0.6); cape.rotation.x = 0.2;
+            this.accessories.add(cape); this.accessoryMeshes['cape'] = cape;
+        } else if (id === 'belt') {
+            const belt = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 1.1), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+            belt.position.set(0, -1, 0);
+            const buckle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 8).rotateX(Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xffd700 }));
+            buckle.position.set(0, 0, 0.6); belt.add(buckle);
+            this.accessories.add(belt); this.accessoryMeshes['belt'] = belt;
+        } else if (id === 'cyborg') {
+            this.leftArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+            this.rightArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+            this.accessoryMeshes['arms'] = true;
+        } else if (id === 'tophat') {
+            const hat = new THREE.Group();
+            const brim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 16), new THREE.MeshStandardMaterial({color:0x111}));
+            const top = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.2, 16), new THREE.MeshStandardMaterial({color:0x111}));
+            top.position.y = 0.6;
+            hat.add(brim); hat.add(top);
+            hat.position.set(0, 2.4, 0); 
+            this.accessories.add(hat); this.accessoryMeshes['hat'] = hat;
+        } else if (id === 'fedora') {
+            const hat = new THREE.Group();
+            const brim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 16), new THREE.MeshStandardMaterial({color:0x333}));
+            const top = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 16, 0, Math.PI * 2, 0, Math.PI/2), new THREE.MeshStandardMaterial({color:0x333}));
+            top.position.y = 0;
+            hat.add(brim); hat.add(top);
+            hat.position.set(0, 2.4, 0);
+            this.accessories.add(hat); this.accessoryMeshes['hat'] = hat;
+        } else if (id.startsWith('aura')) {
+            this.accessoryMeshes['aura'] = id; 
+        }
+    }
+
+    removeAccessory(type) {
+        if (type === 'arms' && this.accessoryMeshes['arms']) {
+            if (this.charType === 'Genos') {
+                 this.leftArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+                 this.rightArm.material = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.2 });
+            } else {
+                this.leftArm.material = this.materials.shirt;
+                this.rightArm.material = this.materials.shirt;
+            }
+            delete this.accessoryMeshes['arms'];
+        } else if (this.accessoryMeshes[type]) {
+            if(type !== 'aura') this.accessories.remove(this.accessoryMeshes[type]);
+            delete this.accessoryMeshes[type];
+        }
+    }
+
+    update(dt) {
+        if (this.health <= 0) {
+             this.pawnMeterDiv.style.display = 'none';
+             return;
+        }
+        
+        // Update Pawn Meter UI Position (Above Character Head)
+        if (this.pawnBuildup > 0 && !this.isPawn) {
+            this.pawnMeterDiv.style.display = 'block';
+            const vec = this.mesh.position.clone();
+            vec.y += 4.5; // Above head
+            vec.project(camera);
+            
+            // Check if visible (in front of camera)
+            if (vec.z > 1) {
+                this.pawnMeterDiv.style.display = 'none';
+            } else {
+                 const x = (vec.x * .5 + .5) * window.innerWidth;
+                 const y = (-(vec.y * .5) + .5) * window.innerHeight;
+                 this.pawnMeterDiv.style.left = x + 'px';
+                 this.pawnMeterDiv.style.top = y + 'px';
+                 
+                 const fill = this.pawnMeterDiv.querySelector('.floating-bar-fill');
+                 fill.style.width = Math.min(100, this.pawnBuildup) + '%';
+            }
+        } else {
+            this.pawnMeterDiv.style.display = 'none';
+        }
+        
+        // Handle Pawn State
+        if (this.isPawn) {
+            this.pawnMoveCooldown -= dt;
+            
+            // Pawn Movement Logic (One step forward only)
+            if (this.dummyType === 'inf_health') {
+                 // Dumb AI: Just hop fwd randomly
+                if (Math.random() < 0.05 && this.pawnMoveCooldown <= 0) {
+                     this.velocity.add(getForwardVector(this).multiplyScalar(10));
+                     this.pawnMoveCooldown = 1.0; 
+                     this.pawnSteps--;
+                }
+            } else if (this.isPlayer) {
+                 if (input.forward && this.pawnMoveCooldown <= 0) {
+                     this.velocity.add(getForwardVector(this).multiplyScalar(15));
+                     this.pawnMoveCooldown = 1.0; 
+                     this.pawnSteps--;
+                 }
+                 // Consume inputs so no other action
+                 input.forward = false; input.backward = false; input.left = false; input.right = false;
+                 input.attack = false; input.jump = false; input.dash = false;
+            }
+
+            if(this.pawnSteps <= 0) {
+                this.revertFromPawn();
+            }
+            
+            // Gravity still applies
+            this.velocity.y -= GRAVITY * dt;
+            if (this.mesh.position.y + this.velocity.y * dt <= 0) {
+                this.velocity.y = 0; this.mesh.position.y = 0; this.velocity.x *= 0.9; this.velocity.z *= 0.9;
+            } else {
+                this.velocity.y -= GRAVITY * dt; 
+            }
+            this.mesh.position.add(this.velocity.clone().multiplyScalar(dt));
+            
+            return; // Skip normal update
+        }
+
+        if(this.accessoryMeshes['aura']) {
+            const color = this.accessoryMeshes['aura'] === 'aura_ssj' ? 0xffff00 : 0x8800ff;
+            if(Math.random() < 0.3) {
+                createParticle(this.mesh.position.clone().add(new THREE.Vector3((Math.random()-0.5)*2, -1, (Math.random()-0.5)*2)), color, true); 
+            }
+        }
+
+        if (this.infUlt && this.isPlayer) {
+            this.ultCharge = 100;
+            if(!this.isUltActive) document.getElementById('ult-ready-msg').style.display = 'block';
+            updateUI();
+        }
+
+        for(let i=0; i<4; i++) if(this.cooldowns[i] > 0) this.cooldowns[i] -= dt;
+        if(this.dashCooldown > 0) this.dashCooldown -= dt;
+        if(this.downslamCooldown > 0) this.downslamCooldown -= dt;
+
+        if(this.isPlayer) {
+            const dElem = document.getElementById('dash-cd-overlay');
+            if(this.dashCooldown > 0 && !this.infCooldown) {
+                dElem.style.display = 'block';
+                dElem.style.height = (this.dashCooldown / 3.0 * 100) + '%';
+            } else {
+                dElem.style.display = 'none';
+            }
+        }
+
+        this.velocity.y -= GRAVITY * dt;
+        
+        if (this.mesh.position.y + this.velocity.y * dt <= 0) {
+            this.velocity.y = 0;
+            this.mesh.position.y = 0;
+            if (!this.isGrounded && this.state === 'DOWNSLAM') {
+                if(this.charType === 'Garou') {
+                    createExplosion(this.mesh.position, 'windup'); 
+                    createHitbox(this, 20, 25, 40, new THREE.Vector3(0, 40, 0)); // Reduced KB
+                } else if(this.charType === 'Chess') {
+                     createParticle(this.mesh.position, 0x000000, true);
+                     createParticle(this.mesh.position, 0xffffff, true);
+                     createHitbox(this, 15, 20, 30, new THREE.Vector3(0, 30, 0));
+                } else {
+                    createExplosion(this.mesh.position, 'slam');
+                    createHitbox(this, 15, 20, 30, new THREE.Vector3(0, 30, 0)); // Reduced KB
+                }
+                shakeCamera(2.0);
+                this.state = 'IDLE'; 
+                this.resetLimbs();
+            }
+            this.isGrounded = true;
+            this.velocity.x *= 0.9;
+            this.velocity.z *= 0.9;
+        } else {
+            this.isGrounded = false;
+        }
+
+        this.mesh.position.add(this.velocity.clone().multiplyScalar(dt));
+
+        if (this.state === 'STUN') {
+            this.animTime += dt;
+            if(this.animTime > this.stunTime) this.state = 'IDLE';
+            this.torso.rotation.x = -0.5;
+            this.leftArmGroup.rotation.x = -2; this.rightArmGroup.rotation.x = -2;
+        } 
+        else if (this.state === 'BLOCK') {
+            this.setBlockPose();
+            if(this.isPlayer && !input.block) this.state = 'IDLE';
+        }
+        else if (this.state === 'ATTACK') {
+            this.animTime += dt;
+            if(this.charType === 'Garou' && this.isSpinning) {
+                this.mesh.rotation.y += dt * 30; 
+            }
+            
+            if(this.animTime > 0.6 && this.isPlayer && !this.isSpinning) {
+                this.state = 'IDLE';
+                this.resetLimbs();
+            } else if (this.animTime > 0.8) { 
+                this.state = 'IDLE';
+                this.isSpinning = false;
+                this.resetLimbs();
+            }
+        }
+        else {
+            if (this.velocity.length() > 0.5) this.playRunAnim(dt);
+            else this.playIdleAnim(dt);
+            this.resetLimbsLerp(dt);
+        }
+    }
+    
+    setBlockPose() {
+        if (this.charType === 'Garou') {
+            this.leftArmGroup.rotation.set(-0.5, 0.5, 1.0);
+            this.rightArmGroup.rotation.set(-1.0, -0.5, 0);
+            this.torso.rotation.y = 0.5;
+        } else if (this.charType === 'Genos') {
+            this.leftArmGroup.rotation.set(-1.5, 0.5, 0.5); 
+            this.rightArmGroup.rotation.set(-1.5, -0.5, -0.5);
+        } else {
+            this.leftArmGroup.rotation.set(-0.5, 0.8, 0.5);
+            this.rightArmGroup.rotation.set(-0.5, -0.8, -0.5);
+            this.torso.rotation.x = 0;
+        }
+    }
+
+    addUltCharge(amount) {
+        if(!this.isPlayer || this.isUltActive || this.infUlt) return;
+        this.ultCharge += amount;
+        if(this.ultCharge > 100) this.ultCharge = 100;
+        updateUI();
+        if (this.ultCharge >= 100) document.getElementById('ult-ready-msg').style.display = 'block';
+    }
+
+    activateUltMode() {
+        if(this.isUltActive || this.ultCharge < 100) return;
+        this.isUltActive = true;
+        this.ultCharge = 0;
+        updateUI();
+        document.getElementById('ult-ready-msg').style.display = 'none';
+
+        if(this.charType === 'Saitama') {
+            this.materials.shirt.color.setHex(COLORS.ultMode);
+            document.getElementById('name-1').innerText = "Omni-Directional";
+            document.getElementById('name-2').innerText = "Table Flip";
+            document.getElementById('name-3').innerText = "Consecutive";
+            document.getElementById('name-4').innerText = "Serious Punch";
+        } else if (this.charType === 'Garou') {
+            this.materials.skin.color.setHex(0x110000);
+            this.materials.shirt.color.setHex(0x550000);
+            document.getElementById('name-1').innerText = "God Slayer Fist";
+            document.getElementById('name-2').innerText = "Great Power";
+            document.getElementById('name-3').innerText = "Monster Combo";
+            document.getElementById('name-4').innerText = "Extreme Fa Jin";
+        } else if (this.charType === 'Genos') {
+            document.getElementById('name-1').innerText = "Jet Drive Arrow";
+            document.getElementById('name-2').innerText = "Spiral Incineration";
+            document.getElementById('name-3').innerText = "Dual Blade";
+            document.getElementById('name-4').innerText = "Self Destruct";
+        } else if (this.charType === 'Chess') {
+            this.materials.shirt.color.setHex(0x000000);
+            this.materials.skin.color.setHex(0xffffff);
+            document.getElementById('name-1').innerText = "Queen's Gambit";
+            document.getElementById('name-2').innerText = "King's Castle";
+            document.getElementById('name-3').innerText = "Bishop Snipe";
+            document.getElementById('name-4').innerText = "Board Flip";
+        }
+        
+        shakeCamera(2);
+        createExplosion(this.mesh.position, 'windup');
+        const slots = document.querySelectorAll('.skill-slot');
+        slots.forEach(s => s.classList.add('ult-active'));
+    }
+
+    endUltMode() {
+        if(!this.isUltActive) return;
+        this.isUltActive = false;
+        this.ultCharge = 0;
+        
+        if(this.charType === 'Saitama') {
+            this.materials.shirt.color.setHex(COLORS.shirt);
+        } else if (this.charType === 'Garou') {
+            this.materials.skin.color.setHex(COLORS.garouSkin);
+            this.materials.shirt.color.setHex(COLORS.garouShirt);
+        } else if (this.charType === 'Chess') {
+            this.materials.shirt.color.setHex(COLORS.chessShirt);
+            this.materials.skin.color.setHex(COLORS.chessSkin);
+        }
+        
+        this.updateMoveNames();
+        
+        const slots = document.querySelectorAll('.skill-slot');
+        slots.forEach(s => s.classList.remove('ult-active'));
+        updateUI();
+    }
+
+    playRunAnim(dt) {
+        const time = Date.now() * 0.01;
+        if(this.charType === 'Genos') {
+            this.leftArmGroup.rotation.x = 1.5;
+            this.rightArmGroup.rotation.x = 1.5;
+            this.torso.rotation.x = 0.5;
+        } else {
+            this.leftLegGroup.rotation.x = Math.sin(time) * 0.8;
+            this.rightLegGroup.rotation.x = Math.sin(time + Math.PI) * 0.8;
+            this.leftArmGroup.rotation.x = Math.sin(time + Math.PI) * 0.8;
+            this.rightArmGroup.rotation.x = Math.sin(time) * 0.8;
+        }
+    }
+
+    playIdleAnim(dt) {
+        const time = Date.now() * 0.002;
+        this.torso.position.y = 3 + Math.sin(time) * 0.1;
+        if(this.charType === 'Garou') {
+            this.leftArmGroup.rotation.set(-0.2, 0, 0.2);
+            this.rightArmGroup.rotation.set(-0.5, 0, -0.2);
+            this.torso.rotation.y = -0.3;
+        } else if(this.charType === 'Genos') {
+            this.leftArmGroup.rotation.set(0, 0, 0.1);
+            this.rightArmGroup.rotation.set(0, 0, -0.1);
+        } else {
+            this.leftArmGroup.rotation.z = Math.sin(time) * 0.1 + 0.1;
+            this.rightArmGroup.rotation.z = -Math.sin(time) * 0.1 - 0.1;
+        }
+    }
+
+    resetLimbs() {
+        this.torso.rotation.set(0,0,0);
+        this.leftArmGroup.rotation.set(0,0,0);
+        this.rightArmGroup.rotation.set(0,0,0);
+        this.leftLegGroup.rotation.set(0,0,0);
+        this.rightLegGroup.rotation.set(0,0,0);
+    }
+    
+    resetLimbsLerp(dt) {
+         this.torso.rotation.x = THREE.MathUtils.lerp(this.torso.rotation.x, 0, dt * 10);
+    }
+
+    takeDamage(amount, knockback, stunDuration = 0.5) {
+        if (this.isPlayer && (this.infHealth)) return;
+        if (this.infHealth) return; // For AI too
+        
+        // Pawn Form Instant Kill/Bonus Dmg
+        if (this.isPawn) {
+             amount *= 2; // Double damage
+             this.revertFromPawn(); // Break form
+             createExplosion(this.mesh.position, 'windup');
+        }
+
+        if (this.state === 'BLOCK') {
+            amount *= 0.1;
+            knockback.multiplyScalar(0.2);
+            createExplosion(this.mesh.position, 'block');
+        }
+        
+        this.health -= amount;
+        this.state = 'STUN';
+        this.animTime = 0;
+        this.stunTime = stunDuration;
+        this.velocity.copy(knockback);
+        
+        createExplosion(this.mesh.position, 'hit');
+        createFloatingText(amount, this.mesh.position);
+        shakeCamera(0.8);
+        
+        if (this.isPlayer) {
+            updateUI();
+            shakeCamera(0.5);
+            this.addUltCharge(amount * 0.5);
+        }
+    }
+}
+
+// --- GAME LOGIC ---
+
+let cameraAngleY = 0;
+let cameraAngleX = 0;
+let shakeIntensity = 0;
+const camOffset = new THREE.Vector3(0, 4, 10);
+
+function updatePlayer(dt) {
+    if (!player) return;
+    
+    // Pawn Logic
+    if (player.isPawn) {
+        // Can only move forward, intermittent
+        if (input.forward && player.pawnMoveCooldown <= 0) {
+             player.velocity.add(getForwardVector(player).multiplyScalar(10));
+             player.pawnMoveCooldown = 1.0; 
+             player.pawnSteps--;
+        }
+        input.forward = false; // consume
+        return; // Skip normal controls
+    }
+
+    if (input.block && player.state !== 'STUN' && player.state !== 'ATTACK') {
+        player.state = 'BLOCK';
+        player.velocity.x = 0; player.velocity.z = 0;
+    } else if (!input.block && player.state === 'BLOCK') {
+        player.state = 'IDLE';
+    }
+
+    if (input.jump && player.isGrounded && player.state !== 'STUN' && player.state !== 'ATTACK') {
+        player.velocity.y = JUMP_FORCE;
+        player.isGrounded = false;
+        input.jump = false; 
+    }
+
+    const isShiftLock = settings.shiftLock || input.shift;
+    const idealOffset = camOffset.clone();
+    if (isShiftLock) { idealOffset.set(2.5, 6, 7); }
+    idealOffset.applyAxisAngle(new THREE.Vector3(1, 0, 0), cameraAngleX);
+    idealOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngleY);
+    idealOffset.multiplyScalar(player.mesh.scale.y); 
+
+    const idealPos = player.mesh.position.clone().add(idealOffset);
+    if (shakeIntensity > 0) {
+        idealPos.x += (Math.random() - 0.5) * shakeIntensity;
+        idealPos.y += (Math.random() - 0.5) * shakeIntensity;
+        idealPos.z += (Math.random() - 0.5) * shakeIntensity;
+        shakeIntensity -= dt * 2;
+    }
+    camera.position.lerp(idealPos, 0.2);
+    camera.lookAt(player.mesh.position.clone().add(new THREE.Vector3(0, 2 * player.mesh.scale.y, 0)));
+
+    if (player.state !== 'STUN' && player.state !== 'ATTACK' && player.state !== 'BLOCK') {
+        const moveDir = new THREE.Vector3(0, 0, 0);
+        if (input.forward) moveDir.z -= 1;
+        if (input.backward) moveDir.z += 1;
+        if (input.left) moveDir.x -= 1;
+        if (input.right) moveDir.x += 1;
+
+        if (moveDir.length() > 0) {
+            moveDir.normalize();
+            moveDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngleY);
+            player.velocity.x = moveDir.x * player.speed;
+            player.velocity.z = moveDir.z * player.speed;
+
+            if (isShiftLock) {
+                const camFwd = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+                camFwd.y = 0; camFwd.normalize();
+                player.mesh.rotation.y = Math.atan2(camFwd.x, camFwd.z);
+            } else {
+                const targetRotation = Math.atan2(moveDir.x, moveDir.z);
+                let r = targetRotation - player.mesh.rotation.y;
+                while (r > Math.PI) r -= Math.PI * 2; while (r < -Math.PI) r += Math.PI * 2;
+                player.mesh.rotation.y += r * dt * 10;
+            }
+        } else {
+            player.velocity.x = 0; player.velocity.z = 0;
+            if (isShiftLock) {
+                const camFwd = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+                camFwd.y = 0; camFwd.normalize();
+                player.mesh.rotation.y = Math.atan2(camFwd.x, camFwd.z);
+            }
+        }
+        
+        // COLLISION CHECK
+        collidables.forEach(c => {
+            if(!c.isDynamic) {
+                const pBox = new THREE.Box3().setFromObject(player.mesh);
+                if(pBox.intersectsBox(c.box)) {
+                     // Simple push back logic based on direction
+                     const dir = player.mesh.position.clone().sub(c.mesh.position).normalize();
+                     player.mesh.position.add(dir.multiplyScalar(0.5));
+                }
+            }
+        });
+    }
+
+    if (input.ult) player.activateUltMode();
+    if (input.attack) performAttack('M1');
+    if (input.skill1) performAttack('SKILL1');
+    if (input.skill2) performAttack('SKILL2');
+    if (input.skill3) performAttack('SKILL3');
+    if (input.skill4) performAttack('SKILL4');
+    if (input.q_move) performAttack('Q');
+
+    input.attack = false; input.skill1 = false; input.skill2 = false; input.skill3 = false; input.skill4 = false; input.ult = false; input.q_move = false;
+}
+
+function updateEnemies(dt) {
+    enemies.forEach(enemy => {
+        enemy.update(dt);
+        
+        // AI Pawn Logic
+        if(enemy.isPawn) {
+            // Dumb AI: Just hop fwd randomly
+            if (Math.random() < 0.05 && enemy.pawnMoveCooldown <= 0) {
+                 enemy.velocity.add(getForwardVector(enemy).multiplyScalar(10));
+                 enemy.pawnMoveCooldown = 1.0; 
+                 enemy.pawnSteps--;
+            }
+        }
+        
+        // COLLISION
+        collidables.forEach(c => {
+            if(!c.isDynamic) {
+                 const eBox = new THREE.Box3().setFromObject(enemy.mesh);
+                 if(eBox.intersectsBox(c.box)) {
+                      const dir = enemy.mesh.position.clone().sub(c.mesh.position).normalize();
+                      enemy.mesh.position.add(dir.multiplyScalar(0.5));
+                 }
+            }
+        });
+
+        if(enemy.health <= 0 && enemy.mesh.visible) {
+            enemy.mesh.visible = false;
+            killCount++;
+            document.getElementById('kill-counter').innerText = `KILLS: ${killCount}`;
+            createExplosion(enemy.mesh.position, 'kill');
+            checkPlusUnlock();
+            return;
+        }
+        
+        if (enemy.health <= 0) return;
+
+        // Skip normal AI if Pawn
+        if(enemy.isPawn) return;
+
+        if(enemy.dummyType === 'ai' || enemy.dummyType === 'inf_health') {
+             const dist = enemy.mesh.position.distanceTo(player.mesh.position);
+            if (dist < 40 && dist > 3 && enemy.state !== 'STUN') {
+                const dir = player.mesh.position.clone().sub(enemy.mesh.position).normalize();
+                enemy.velocity.x = dir.x * 12;
+                enemy.velocity.z = dir.z * 12;
+                enemy.mesh.lookAt(player.mesh.position.x, enemy.mesh.position.y, player.mesh.position.z);
+            } else if (dist <= 3 && enemy.state === 'IDLE') {
+                enemy.velocity.x = 0; enemy.velocity.z = 0;
+                if(Math.random() < 0.05) {
+                    const r = Math.random();
+                    if(r < 0.6) {
+                        enemy.state = 'ATTACK'; enemy.animTime = 0;
+                        enemy.rightArmGroup.rotation.x = -1.5;
+                        setTimeout(()=>createHitbox(enemy, 4, 5, 10, new THREE.Vector3(0,5,0)), 200);
+                    } else if (r < 0.8) {
+                        enemy.velocity.add(getForwardVector(enemy).multiplyScalar(40));
+                        createHitbox(enemy, 5, 10, 15, new THREE.Vector3(0,5,0));
+                    }
+                }
+            } else {
+                 enemy.velocity.x = 0; enemy.velocity.z = 0;
+            }
+        } 
+        else if (enemy.dummyType === 'attack') {
+             if(enemy.state === 'IDLE' && Math.random() < 0.05) {
+                enemy.state = 'ATTACK'; enemy.animTime = 0;
+                enemy.rightArmGroup.rotation.x = -1.5;
+                setTimeout(()=>createHitbox(enemy, 4, 2, 5, new THREE.Vector3(0,2,0)), 200);
+             }
+        }
+    });
+}
+
+function performAttack(type) {
+    if (player.state === 'ATTACK' || player.state === 'STUN' || player.isPawn) return;
+    
+    if (type === 'M1' && !player.isGrounded) {
+        if(player.downslamCooldown > 0 && !player.infCooldown) return;
+        player.downslamCooldown = 5.0; 
+        performDownslam();
+        return;
+    }
+
+    if (type === 'Q') {
+        if(player.dashCooldown > 0 && !player.infCooldown) return;
+        if(!player.infCooldown) player.dashCooldown = 3.0; 
+        
+        player.state = 'ATTACK';
+        player.velocity.add(getForwardVector(player).multiplyScalar(50));
+        player.leftArmGroup.rotation.set(-1.5, 0.5, 0);
+        createWindLines(player.mesh.position); 
+        setTimeout(() => {
+            createHitbox(player, 6, 5, 5, new THREE.Vector3(0,0,0), 1.5);
+        }, 150);
+        return;
+    }
+
+    if (Date.now() - player.lastAttackTime > 1000) player.comboCount = 0;
+
+    const slot = type === 'SKILL1' ? 0 : type === 'SKILL2' ? 1 : type === 'SKILL3' ? 2 : 3;
+    const canSkill = (type.startsWith('SKILL')) ? (player.cooldowns[slot] <= 0 || player.infCooldown) : true;
+
+    if (!canSkill && type.startsWith('SKILL')) return;
+
+    if (player.charType === 'Genos') {
+        if (type === 'M1') {
+            doM1Combo();
+            const handPos = player.rightArmGroup.position.clone().add(new THREE.Vector3(0, -1, 0));
+            createExplosion(player.mesh.position.clone().add(getForwardVector(player).multiplyScalar(2)), 'fire');
+        }
+        else {
+            if(!player.isUltActive) {
+                if (type === 'SKILL1') activateSkill(0, 'machine_gun', 2, 2);
+                else if (type === 'SKILL2') activateSkill(1, 'ignition_burst', 20, 20);
+                else if (type === 'SKILL3') activateSkill(2, 'blitz_shot', 15, 10);
+            } else {
+                if (type === 'SKILL1') activateSkill(0, 'jet_drive', 30, 40);
+                else if (type === 'SKILL2') activateSkill(1, 'incinerate', 100, 100); 
+            }
+        }
+    } 
+    else if(player.charType === 'Garou') {
+        if (type === 'M1') {
+            doM1Combo();
+            const leftHandWorld = new THREE.Vector3();
+            player.leftArm.getWorldPosition(leftHandWorld);
+            const rightHandWorld = new THREE.Vector3();
+            player.rightArm.getWorldPosition(rightHandWorld);
+            
+            for(let i=0; i<5; i++) {
+                createFlowingWaterTrail(leftHandWorld.clone().addRandom(0.5), 0x0088ff);
+                createFlowingWaterTrail(rightHandWorld.clone().addRandom(0.5), 0x0088ff);
+            }
+        } else {
+            if(!player.isUltActive) {
+                if (type === 'SKILL1') activateSkill(0, 'stream', 12, 10);
+                else if (type === 'SKILL2') activateSkill(1, 'whirlwind', 18, 25);
+                else if (type === 'SKILL3') activateSkill(2, 'hunter_grasp', 20, 5);
+            } else {
+                if (type === 'SKILL1') activateSkill(0, 'god_slayer', 25, 40);
+            }
+        }
+    } else if (player.charType === 'Chess') {
+        if (type === 'M1') {
+            doM1Combo();
+            createParticle(player.mesh.position, 0x000000);
+            createParticle(player.mesh.position, 0xffffff);
+        } else {
+            if(!player.isUltActive) {
+                if (type === 'SKILL1') activateSkill(0, 'pawn_strike', 10, 10);
+                else if (type === 'SKILL2') activateSkill(1, 'knight_vault', 20, 25);
+                else if (type === 'SKILL3') activateSkill(2, 'rook_charge', 15, 20);
+                else if (type === 'SKILL4') activateSkill(3, 'checkmate', 40, 50);
+            } else {
+                 if (type === 'SKILL1') activateSkill(0, 'queens_gambit', 50, 40);
+                 else if (type === 'SKILL2') activateSkill(1, 'kings_castle', 30, 60);
+                 else if (type === 'SKILL3') activateSkill(2, 'bishop_snipe', 20, 20);
+                 else if (type === 'SKILL4') activateSkill(3, 'board_flip', 100, 100);
+            }
+        }
+    } else {
+        if (type === 'M1') doM1Combo();
+        else {
+            if(!player.isUltActive) {
+                if (type === 'SKILL1') activateSkill(0, 'dash_punch', 15, 20);
+                else if (type === 'SKILL2') activateSkill(1, 'uppercut', 15, 5);
+                else if (type === 'SKILL3') activateSkill(2, 'consec', 2, 2);
+            } else {
+                if (type === 'SKILL1') activateSkill(0, 'omni', 0, 0);
+                else if (type === 'SKILL2') activateSkill(1, 'table_flip', 0, 0);
+                else if (type === 'SKILL3') activateSkill(2, 'consec', 4, 4);
+                else if (type === 'SKILL4') activateSkill(3, 'serious_punch', 100, 100);
+            }
+        }
+    }
+}
+
+// Helper to add random offset
+THREE.Vector3.prototype.addRandom = function(s) {
+    this.x += (Math.random() - 0.5) * s;
+    this.y += (Math.random() - 0.5) * s;
+    this.z += (Math.random() - 0.5) * s;
+    return this;
+}
+
+function performDownslam() {
+    player.state = 'DOWNSLAM';
+    player.velocity.set(0, -60, 0);
+    
+    if (player.charType === 'Garou') {
+        player.leftLegGroup.rotation.x = -1.5;
+        player.rightLegGroup.rotation.x = 1.5;
+        player.leftArmGroup.rotation.z = 2.0;
+        player.rightArmGroup.rotation.z = -2.0;
+    } else {
+        player.rightArmGroup.rotation.z = 2.5; 
+        player.leftArmGroup.rotation.z = -2.5;
+    }
+}
+
+function activateSkill(slot, name, dmg, kb) {
+    player.state = 'ATTACK';
+    
+    // Reduce KB Globally
+    kb *= 0.5;
+
+    if(!player.infCooldown) {
+        player.cooldowns[slot] = player.maxCooldowns[slot];
+        updateCooldownUI(slot + 1, player.maxCooldowns[slot]);
+    }
+
+    if(player.isUltActive && !player.infUlt) {
+        player.endUltMode(); 
+    }
+
+    // --- CHESS SKILLS ---
+    if (name === 'pawn_strike') {
+        player.velocity.add(getForwardVector(player).multiplyScalar(40));
+        // Spawn Pawn VFX
+        const pawn = createChessPiece('pawn', 0xffffff);
+        pawn.position.copy(player.mesh.position).add(getForwardVector(player).multiplyScalar(3));
+        scene.add(pawn);
+        setTimeout(()=>scene.remove(pawn), 300);
+
+        createParticle(player.mesh.position, 0xffffff);
+        setTimeout(() => createHitbox(player, 5, dmg, kb, new THREE.Vector3(0,5,0)), 200);
+    }
+    else if (name === 'knight_vault') {
+        player.velocity.y = 40;
+        player.velocity.add(getForwardVector(player).multiplyScalar(20));
+        // Spawn Knight VFX attached to player for a bit
+        const knight = createChessPiece('knight', 0x000000);
+        knight.position.set(0, 4, 0);
+        player.mesh.add(knight);
+        setTimeout(() => {
+            player.mesh.remove(knight);
+            player.velocity.y = -60; 
+            setTimeout(() => {
+                createExplosion(player.mesh.position, 'windup');
+                createHitbox(player, 10, dmg, kb, new THREE.Vector3(0,30,0));
+            }, 500);
+        }, 300);
+    }
+    else if (name === 'rook_charge') {
+        player.velocity.add(getForwardVector(player).multiplyScalar(100));
+        // Rook VFX
+        const rook = createChessPiece('rook', 0xffffff);
+        rook.position.set(0, 0, 2);
+        player.mesh.add(rook);
+        
+        createParticle(player.mesh.position, 0x000000, true);
+        setTimeout(() => {
+             player.mesh.remove(rook);
+             createHitbox(player, 8, dmg, kb, new THREE.Vector3(0,10,0));
+        }, 200);
+    }
+    else if (name === 'checkmate') {
+        // Big AOE
+        player.animTime = -1;
+        createParticle(player.mesh.position, 0xffffff, true);
+        createParticle(player.mesh.position, 0x000000, true);
+        // Summon big King piece
+        const king = createChessPiece('king', 0x000000);
+        king.scale.set(5,5,5);
+        king.position.copy(player.mesh.position).add(new THREE.Vector3(0,5,0));
+        scene.add(king);
+        
+        setTimeout(() => {
+             player.state = 'IDLE';
+             scene.remove(king);
+             shakeCamera(3.0);
+             createExplosion(player.mesh.position, 'windup');
+             createHitbox(player, 30, dmg, kb, new THREE.Vector3(0,50,0));
+        }, 1000);
+    }
+    // --- CHESS ULTIMATE MOVES ---
+    else if (name === 'queens_gambit') {
+        player.velocity.add(getForwardVector(player).multiplyScalar(120));
+        const queen = createChessPiece('queen', 0xffffff);
+        queen.scale.set(3,3,3);
+        queen.rotation.x = -1.5; // laying horizontal like flying
+        queen.position.set(0, 2, 2);
+        player.mesh.add(queen);
+        
+        setTimeout(() => {
+            player.mesh.remove(queen);
+            createExplosion(player.mesh.position, 'shockwave_red');
+            createHitbox(player, 15, dmg, kb, new THREE.Vector3(0,20,0));
+        }, 300);
+    }
+    else if (name === 'kings_castle') {
+        // Spawn 4 Rooks around
+        for(let i=0; i<4; i++) {
+             const rook = createChessPiece('rook', 0x000000);
+             rook.scale.set(3,3,3);
+             const angle = (i / 4) * Math.PI * 2;
+             rook.position.copy(player.mesh.position).add(new THREE.Vector3(Math.cos(angle)*10, 0, Math.sin(angle)*10));
+             scene.add(rook);
+             setTimeout(()=>scene.remove(rook), 2000);
+        }
+        createHitbox(player, 25, dmg, kb, new THREE.Vector3(0,40,0));
+        shakeCamera(2);
+    }
+    else if (name === 'bishop_snipe') {
+        // Fire 3 Bishops
+        for(let i=0; i<3; i++) {
+             setTimeout(() => {
+                 const bishop = createChessPiece('bishop', 0xffffff);
+                 bishop.position.copy(player.mesh.position).add(new THREE.Vector3(0, 5, 0));
+                 bishop.lookAt(player.mesh.position.clone().add(getForwardVector(player).multiplyScalar(100)));
+                 scene.add(bishop);
+                 // Animate projectile
+                 let frames = 0;
+                 const interval = setInterval(() => {
+                     bishop.translateZ(5);
+                     frames++;
+                     // Check hit
+                     enemies.forEach(e => {
+                         if(e.mesh.position.distanceTo(bishop.position) < 5) {
+                             e.takeDamage(20, getForwardVector(player).multiplyScalar(30));
+                         }
+                     });
+                     if(frames > 50) {
+                         scene.remove(bishop);
+                         clearInterval(interval);
+                     }
+                 }, 30);
+             }, i * 200);
+        }
+    }
+    else if (name === 'board_flip') {
+         player.animTime = -2;
+         // Visual effect of board tilting? Hard to do full world tilt, let's spawn massive debris
+         shakeCamera(5);
+         setTimeout(() => {
+             player.state = 'IDLE';
+             createDebris(player.mesh.position, 50);
+             createExplosion(player.mesh.position, 'windup');
+             // Spawn Giant Chess Board below briefly?
+             const board = new THREE.Mesh(new THREE.BoxGeometry(100, 2, 100), new THREE.MeshStandardMaterial({color:0x000000}));
+             board.position.copy(player.mesh.position).add(new THREE.Vector3(0, -2, 0));
+             board.rotation.z = 0.5; // Tilted
+             scene.add(board);
+             
+             // Launch Board Up
+             let f = 0;
+             const anim = setInterval(() => {
+                 f++;
+                 board.position.y += 2;
+                 board.rotation.z += 0.05;
+                 if(f > 20) {
+                     scene.remove(board);
+                     clearInterval(anim);
+                 }
+             }, 30);
+             
+             createHitbox(player, 60, dmg, kb, new THREE.Vector3(0, 100, 0));
+         }, 1000);
+    }
+
+    // --- GENOS SKILLS ---
+    else if (name === 'machine_gun') {
+        let count = 0;
+        const interval = setInterval(() => {
+            count++;
+            if(count > 15) clearInterval(interval);
+            const isRight = count % 2 === 0;
+            if(isRight) player.rightArmGroup.rotation.x = -1.5; else player.leftArmGroup.rotation.x = -1.5;
+            for(let i=0; i<5; i++) {
+                createExplosion(player.mesh.position.clone().add(getForwardVector(player).multiplyScalar(3)).addRandom(1), 'fire');
+            }
+            createHitbox(player, 8, dmg, kb, new THREE.Vector3(0,2,0));
+        }, 50); 
+    }
+    else if (name === 'ignition_burst') {
+        player.velocity.y = 50;
+        createExplosion(player.mesh.position, 'fire_big');
+        setTimeout(() => {
+            player.velocity.y = -80; 
+            setTimeout(() => {
+                for(let i=0; i<5; i++) createExplosion(player.mesh.position.clone().addRandom(5), 'fire_big');
+                createHitbox(player, 20, dmg, kb, new THREE.Vector3(0,40,0));
+                shakeCamera(2.0);
+            }, 400);
+        }, 300);
+    }
+    else if (name === 'blitz_shot') {
+        player.velocity.add(getForwardVector(player).multiplyScalar(100)); 
+        setTimeout(() => {
+            createExplosion(player.mesh.position, 'fire_big');
+            createHitbox(player, 10, dmg, kb, new THREE.Vector3(0,10,0));
+        }, 150);
+    }
+    else if (name === 'incinerate') {
+        player.animTime = -2; 
+        createExplosion(player.mesh.position, 'blue_flame');
+        setTimeout(() => {
+            player.state = 'IDLE'; 
+            shakeCamera(4.0);
+            const fwd = getForwardVector(player);
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(5,5,150,16).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:0x00ffff, transparent:true, opacity:0.9}));
+            beam.position.copy(player.mesh.position).add(new THREE.Vector3(0,3,0)).add(fwd.clone().multiplyScalar(75));
+            beam.lookAt(beam.position.clone().add(fwd));
+            scene.add(beam);
+            let f=0; 
+            const fade = setInterval(()=>{
+                f++; beam.material.opacity-=0.05; beam.scale.multiplyScalar(1.02); 
+                if(f>20){ scene.remove(beam); clearInterval(fade); if(beam.parent) beam.parent.remove(beam); }
+            }, 30);
+            enemies.forEach(e => {
+                if(e.mesh.position.distanceTo(player.mesh.position) < 150 && e.mesh.position.clone().sub(player.mesh.position).normalize().dot(fwd) > 0.8) 
+                    e.takeDamage(100, fwd.clone().multiplyScalar(80));
+            });
+        }, 1500);
+    }
+
+    // --- GAROU SKILLS ---
+    else if (name === 'stream') {
+        let count = 0;
+        const interval = setInterval(() => {
+            count++;
+            if(count > 8) clearInterval(interval);
+            
+            if(count % 2 === 0) {
+                player.rightArmGroup.rotation.set(-1.5, 1.5, 0.5); 
+                player.leftArmGroup.rotation.set(0,0,0);
+            } else {
+                player.leftArmGroup.rotation.set(-1.5, -1.5, -0.5);
+                player.rightArmGroup.rotation.set(0,0,0);
+            }
+            
+            const leftHand = new THREE.Vector3(); player.leftArm.getWorldPosition(leftHand);
+            const rightHand = new THREE.Vector3(); player.rightArm.getWorldPosition(rightHand);
+
+            for(let i=0; i<5; i++) {
+                createFlowingWaterTrail(leftHand.clone().addRandom(0.5), 0x00aaff);
+                createFlowingWaterTrail(rightHand.clone().addRandom(0.5), 0x00aaff);
+            }
+            player.velocity.add(getForwardVector(player).multiplyScalar(3));
+            createHitbox(player, 6, 2, 2, new THREE.Vector3(0,1,0), 0.2);
+        }, 60);
+    }
+    else if (name === 'whirlwind') {
+        player.isSpinning = true; 
+        const center = player.mesh.position.clone();
+        for(let i=0; i<40; i++) { 
+             const angle = Math.random() * Math.PI * 2;
+             const radius = 3 + Math.random() * 2;
+             const pos = center.clone().add(new THREE.Vector3(Math.cos(angle)*radius, 1+Math.random()*2, Math.sin(angle)*radius));
+             createFlowingWaterTrail(pos, 0x00aaff);
+        }
+        setTimeout(() => {
+            createHitbox(player, 12, dmg, kb, new THREE.Vector3(0, 5, 0));
+            createExplosion(player.mesh.position, 'windup'); 
+        }, 200);
+    }
+    else if (name === 'hunter_grasp') {
+        player.velocity.add(getForwardVector(player).multiplyScalar(90));
+        player.torso.rotation.x = 0.5;
+        createWindLines(player.mesh.position);
+        setTimeout(() => {
+            let hit = false;
+            enemies.forEach(e => {
+                if(e.mesh.position.distanceTo(player.mesh.position) < 5) {
+                    e.takeDamage(dmg, new THREE.Vector3(0, -50, 0), 2.0); 
+                    hit = true;
+                }
+            });
+            if(hit) createExplosion(player.mesh.position, 'slam');
+        }, 100);
+    }
+    // --- SAITAMA SKILLS ---
+    else if (name === 'dash_punch') {
+        player.velocity.add(getForwardVector(player).multiplyScalar(60));
+        player.rightArmGroup.rotation.x = -1.5;
+        createWindLines(player.mesh.position);
+        setTimeout(() => createHitbox(player, 5, dmg, kb, new THREE.Vector3(0,5,0)), 200);
+    }
+    else if (name === 'uppercut') {
+        player.velocity.y = 20;
+        player.rightArmGroup.rotation.x = -2.5;
+        createDebris(player.mesh.position, 5);
+        createExplosion(player.mesh.position, 'shockwave_red');
+        setTimeout(() => createHitbox(player, 5, dmg, kb, new THREE.Vector3(0,40,0)), 100);
+    }
+    else if (name === 'consec') {
+        let count = 0;
+        const interval = setInterval(() => {
+            count++;
+            if(count > 10) clearInterval(interval);
+            const isRight = count % 2 === 0;
+            if(isRight) player.rightArmGroup.rotation.x = -1.5; else player.leftArmGroup.rotation.x = -1.5;
+            createParticle(player.mesh.position.clone().add(getForwardVector(player).multiplyScalar(3).add(new THREE.Vector3(0,3,0))), 0xffeeaa);
+            createHitbox(player, 6, dmg, kb, new THREE.Vector3(0,2,0));
+        }, 100);
+    }
+    else if (name === 'serious_punch') {
+        player.animTime = -2; 
+        player.rightArmGroup.rotation.set(-2,0,0.5);
+        createExplosion(player.mesh.position, 'windup');
+        createParticle(player.mesh.position, 0xff0000, true);
+        setTimeout(() => {
+            player.state = 'IDLE'; 
+            shakeCamera(3.0);
+            createDebris(player.mesh.position, 20); 
+            const fwd = getForwardVector(player);
+            
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(2,2,100,16).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:0xff0000, transparent:true, opacity:0.8}));
+            beam.position.copy(player.mesh.position).add(new THREE.Vector3(0,3,0)).add(fwd.clone().multiplyScalar(50));
+            beam.lookAt(beam.position.clone().add(fwd));
+            scene.add(beam);
+            
+            let f=0; 
+            const fade = setInterval(()=>{
+                f++; 
+                beam.material.opacity-=0.08; 
+                beam.scale.multiplyScalar(1.05); 
+                if(f>12){ scene.remove(beam); clearInterval(fade); if(beam.parent) beam.parent.remove(beam); }
+            }, 30);
+            
+            enemies.forEach(e => {
+                if(e.mesh.position.distanceTo(player.mesh.position) < 100 && e.mesh.position.clone().sub(player.mesh.position).normalize().dot(fwd) > 0.8) 
+                    e.takeDamage(100, fwd.clone().multiplyScalar(100));
+            });
+        }, 1500);
+    }
+    else if (name === 'omni') {
+        let target = enemies[0]; let minDist = 999;
+        enemies.forEach(e => { const d = e.mesh.position.distanceTo(player.mesh.position); if(d < minDist && e.health > 0) { minDist = d; target = e; } });
+        if(target && minDist < 50) {
+            let hitCount = 0; const origin = player.mesh.position.clone();
+            const omniInt = setInterval(() => {
+                hitCount++;
+                if(hitCount > 8) {
+                    clearInterval(omniInt); player.mesh.position.copy(origin); player.mesh.lookAt(target.mesh.position);
+                    createHitbox(player, 10, 20, 30, new THREE.Vector3(0,5,0)); return;
+                }
+                const angle = Math.random() * Math.PI * 2;
+                player.mesh.position.copy(target.mesh.position).add(new THREE.Vector3(Math.cos(angle)*5, 0, Math.sin(angle)*5));
+                player.mesh.lookAt(target.mesh.position); player.rightArmGroup.rotation.x = -1.5;
+                createTrail(player.mesh.position);
+                target.takeDamage(3, new THREE.Vector3(0,0,0));
+            }, 100);
+        } else { player.velocity.add(getForwardVector(player).multiplyScalar(40)); }
+    }
+    else if (name === 'table_flip') {
+        player.animTime = -1; player.torso.rotation.x = 1.0;
+        setTimeout(() => {
+            player.state = 'IDLE'; player.torso.rotation.x = -0.5; shakeCamera(2);
+            createDebris(player.mesh.position, 15);
+            createHitbox(player, 30, 40, 0, new THREE.Vector3(0, 80, 0));
+        }, 600);
+    }
+}
+
+function doM1Combo() {
+    player.state = 'ATTACK'; player.animTime = 0; player.lastAttackTime = Date.now();
+    player.comboCount++; if (player.comboCount > 4) player.comboCount = 1;
+    const isRight = player.comboCount % 2 === 0;
+
+    // Custom M1 Animations per char
+    if (player.charType === 'Garou') {
+        if(isRight) {
+             player.rightArmGroup.rotation.set(-1.5, 1.0, 0.5);
+             player.torso.rotation.y = -0.8;
+        } else {
+             player.leftArmGroup.rotation.set(-1.5, -1.0, -0.5);
+             player.torso.rotation.y = 0.8;
+        }
+    } else if (player.charType === 'Genos') {
+        if(isRight) player.rightArmGroup.rotation.set(-1.5, 0, 0); 
+        else player.leftArmGroup.rotation.set(-1.5, 0, 0);
+    } else {
+        if(isRight) { player.rightArmGroup.rotation.set(-1.5, -0.5, 0); player.torso.rotation.y = -0.5; }
+        else { player.leftArmGroup.rotation.set(-1.5, 0.5, 0); player.torso.rotation.y = 0.5; }
+    }
+
+    setTimeout(() => {
+        const kb = player.comboCount === 4 ? 30 : 5;
+        const up = player.comboCount === 4 ? 10 : 0;
+        const dmg = player.comboCount === 4 ? 15 : 5;
+        player.velocity.add(getForwardVector(player).multiplyScalar(10));
+        createHitbox(player, 4, dmg, kb * 0.5, new THREE.Vector3(0, up, 0)); // Reduced M1 KB
+    }, 100);
+}
+
+// --- HITBOX & PHYSICS ---
+
+function createHitbox(attacker, range, damage, knockbackForce, liftVector, stunDuration = 0.5) {
+    const atkPos = attacker.mesh.position;
+    const fwd = getForwardVector(attacker);
+    const hitPos = atkPos.clone().add(fwd.multiplyScalar(2));
+    
+    // NERF ALL KNOCKBACK
+    knockbackForce *= 0.5;
+
+    let hitEnemy = false;
+    const targets = attacker.isPlayer ? enemies : [player];
+    targets.forEach(target => {
+        if (target.health <= 0) return;
+        if (target.mesh.position.distanceTo(hitPos) < range + 2) {
+            const kb = fwd.clone().multiplyScalar(knockbackForce).add(liftVector);
+            target.takeDamage(damage, kb, stunDuration);
+            hitEnemy = true;
+        }
+    });
+
+    if (attacker.isPlayer && hitEnemy && !attacker.isUltActive) attacker.addUltCharge(damage);
+    
+    // Pass hit info for Chess Man Passive
+    if (attacker.charType === 'Chess' && hitEnemy && !attacker.isUltActive) {
+        // Add Buildup to VICTIM
+        targets.forEach(t => {
+             if(t.mesh.position.distanceTo(hitPos) < range + 2 && !t.isPawn) {
+                  t.addPawnBuildup(damage);
+             }
+        });
+    }
+
+    if(knockbackForce > 5) {
+        collidables.forEach(c => {
+            if(c.isDynamic && c.mesh.position.distanceTo(hitPos) < range + 3) {
+                c.velocity.add(fwd.clone().multiplyScalar(knockbackForce).add(liftVector));
+            }
+        });
+    }
+}
+
+// --- HELPERS ---
+
+function getForwardVector(obj) { const v = new THREE.Vector3(0, 0, 1); v.applyQuaternion(obj.mesh.quaternion); return v; }
+function shakeCamera(amount) { shakeIntensity = amount; }
+function createExplosion(pos, type) {
+    const color = type === 'windup' ? 0xffff00 : (type === 'block' ? 0x0088ff : (type === 'fire' || type === 'fire_big') ? 0xff4400 : (type === 'blue_flame' ? 0x00ffff : (type === 'shockwave_red' ? 0xff3333 : 0xffffff)));
+    const count = type.includes('big') ? 20 : 5;
+    const size = type.includes('big') ? 1 : 0.4;
+    
+    for(let i=0; i<count; i++) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(size,size,size), new THREE.MeshBasicMaterial({color:color}));
+        p.position.copy(pos); p.position.x += (Math.random()-0.5)*3; p.position.y += (Math.random()-0.5)*3; scene.add(p);
+        particles.push({mesh:p, velocity: new THREE.Vector3((Math.random()-0.5)*15, (Math.random()-0.5)*15, (Math.random()-0.5)*15), life:0.5});
+    }
+    
+    if(type!=='block') {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, type.includes('big')?5:2, 16), new THREE.MeshBasicMaterial({color:color, side:THREE.DoubleSide, transparent:true}));
+        ring.position.copy(pos); ring.position.y += 1; ring.lookAt(camera.position); scene.add(ring); particles.push({mesh:ring, type:'shockwave', life:0.5});
+    }
+}
+function createParticle(pos, color, floatUp = false) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.4), new THREE.MeshBasicMaterial({color:color}));
+    p.position.copy(pos); p.position.x += (Math.random()-0.5)*3; p.position.y += (Math.random()-0.5)*3; scene.add(p);
+    
+    const vel = new THREE.Vector3((Math.random()-0.5)*10, (Math.random()-0.5)*10, (Math.random()-0.5)*10);
+    if(floatUp) vel.set(0, 5 + Math.random()*5, 0);
+    
+    particles.push({mesh:p, velocity: vel, life:0.5});
+}
+
+function createFlowingWaterTrail(pos, color) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.3, 4, 4), new THREE.MeshBasicMaterial({color: color, transparent: true, opacity: 0.8}));
+    p.position.copy(pos);
+    scene.add(p);
+    particles.push({mesh:p, velocity: new THREE.Vector3(0,0,0), life: 0.4, type: 'trail'});
+}
+
+function createDebris(pos, count) {
+    for(let i=0; i<count; i++) {
+        const size = 1 + Math.random();
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshStandardMaterial({color:0x333333}));
+        mesh.position.copy(pos).add(new THREE.Vector3((Math.random()-0.5)*10, 0, (Math.random()-0.5)*10));
+        mesh.castShadow = true;
+        scene.add(mesh);
+        const vel = new THREE.Vector3((Math.random()-0.5)*20, 10+Math.random()*15, (Math.random()-0.5)*20);
+        const dobj = {mesh:mesh, velocity:vel, box:new THREE.Box3(), isDynamic:true};
+        collidables.push(dobj);
+        setTimeout(() => { scene.remove(mesh); const idx=collidables.indexOf(dobj); if(idx>-1) collidables.splice(idx,1); }, 3000);
+    }
+}
+
+function createWindLines(pos) {
+    for(let i=0; i<5; i++) {
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5, 8).rotateX(Math.PI/2), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.6}));
+        line.position.copy(pos).add(new THREE.Vector3((Math.random()-0.5)*5, (Math.random()-0.5)*2 + 2, (Math.random()-0.5)*5));
+        line.lookAt(line.position.clone().add(getForwardVector(player)));
+        scene.add(line);
+        let f=0;
+        const fade = setInterval(() => {
+            f++; line.opacity -= 0.1; line.scale.z += 0.5;
+            if(f>10) { scene.remove(line); clearInterval(fade); }
+        }, 30);
+    }
+}
+
+function createTrail(pos) {}
+function createFloatingText(txt, pos) {
+    const div = document.createElement('div'); div.className = 'damage-number'; div.innerText = txt;
+    if(!isNaN(txt)) div.innerText = "-" + Math.floor(txt);
+    const vec = pos.clone(); vec.y += 4; vec.project(camera);
+    div.style.left = ((vec.x * .5 + .5) * window.innerWidth) + 'px'; div.style.top = ((-(vec.y * .5) + .5) * window.innerHeight) + 'px';
+    document.body.appendChild(div); setTimeout(() => div.remove(), 1000);
+}
+
+function updateCollidables(dt) {
+    collidables.forEach(obj => {
+        if(obj.isDynamic) {
+            obj.velocity.y -= GRAVITY * dt;
+            obj.velocity.x *= 0.95; 
+            obj.velocity.z *= 0.95; 
+            obj.mesh.position.add(obj.velocity.clone().multiplyScalar(dt));
+            if(obj.mesh.position.y < 2) { 
+                obj.mesh.position.y = 2; 
+                obj.velocity.y = 0; 
+            }
+            obj.mesh.rotation.x += obj.velocity.z * 0.01; 
+            obj.mesh.rotation.z -= obj.velocity.x * 0.01;
+            obj.box.setFromObject(obj.mesh);
+        }
+    });
+}
+
+// --- INPUTS & UPDATES ---
+
+function onKeyDown(e) {
+    if(e.code === 'KeyN') { toggleDummyMenu(); return; }
+    if(e.code === 'KeyM') { toggleMenu(!isMenuOpen); return; }
+    if(e.code === 'KeyR') { respawnPlayer(); return; }
+    if(isMenuOpen || isDummyMenuOpen) return;
+
+    switch(e.code) {
+        case 'KeyW': input.forward = true; break;
+        case 'KeyS': input.backward = true; break;
+        case 'KeyA': input.left = true; break;
+        case 'KeyD': input.right = true; break;
+        case 'Space': input.jump = true; break;
+        case 'KeyF': input.block = true; break;
+        case 'KeyQ': input.q_move = true; break;
+        case 'Digit1': input.skill1 = true; break;
+        case 'Digit2': input.skill2 = true; break;
+        case 'Digit3': input.skill3 = true; break;
+        case 'Digit4': input.skill4 = true; break;
+        case 'KeyP': spawnDummy('stand'); break;
+        case 'KeyG': input.ult = true; break;
+        case 'ShiftLeft': input.shift = true; break;
+    }
+}
+function onKeyUp(e) {
+    switch(e.code) {
+        case 'KeyW': input.forward = false; break;
+        case 'KeyS': input.backward = false; break;
+        case 'KeyA': input.left = false; break;
+        case 'KeyD': input.right = false; break;
+        case 'Space': input.jump = false; break;
+        case 'KeyF': input.block = false; break;
+        case 'ShiftLeft': input.shift = false; break;
+    }
+}
+function onMouseDown(e) { if (e.button === 0 && isGameRunning && !isMenuOpen) input.attack = true; }
+function onMouseMove(e) { 
+    if (isGameRunning && !isMenuOpen && !isDummyMenuOpen) {
+        cameraAngleY -= e.movementX * 0.003;
+        cameraAngleX -= e.movementY * 0.003;
+        cameraAngleX = Math.max(-1.0, Math.min(1.0, cameraAngleX));
+    }
+}
+function onWindowResize() { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }
+
+function updateUI() {
+    const hpPct = Math.max(0, (player.health / player.maxHealth) * 100);
+    document.getElementById('health-bar').style.width = hpPct + '%';
+    document.getElementById('bar-text').innerText = Math.floor(hpPct) + '%';
+    const ultPct = player.ultCharge;
+    document.getElementById('ult-bar').style.width = ultPct + '%';
+    const slots = document.querySelectorAll('.skill-slot');
+    if(player.isUltActive) slots.forEach(s => s.classList.add('ult-active'));
+    else slots.forEach(s => s.classList.remove('ult-active'));
+}
+
+function updateCooldownUI(slot, maxTime) {
+    const el = document.getElementById('cd-' + slot);
+    el.style.height = '100%'; el.style.transition = 'none';
+    void el.offsetWidth; el.style.transition = `height ${maxTime}s linear`; el.style.height = '0%';
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    if (!isGameRunning || isMenuOpen) return;
+    deltaTime = Math.min(clock.getDelta(), 0.1);
+
+    updatePlayer(deltaTime);
+    player.update(deltaTime);
+    updateEnemies(deltaTime);
+    updateCollidables(deltaTime);
+    
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.life -= deltaTime;
+        if(p.type==='shockwave') { p.mesh.scale.multiplyScalar(1.1); p.mesh.material.opacity = p.life * 2; }
+        else if (p.type === 'trail') { p.mesh.material.opacity -= 5 * deltaTime; }
+        else { p.mesh.position.add(p.velocity.clone().multiplyScalar(deltaTime)); }
+        if (p.life <= 0 || (p.type === 'trail' && p.mesh.material.opacity <= 0)) { scene.remove(p.mesh); particles.splice(i, 1); }
+    }
+
+    renderer.render(scene, camera);
+}
+
+init();
+
+</script>
+</body>
+</html>
